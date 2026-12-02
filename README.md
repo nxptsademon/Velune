@@ -34,6 +34,24 @@ footprint alone exceeds the memory budget.
   tier from the hardware and adapts to measured frame times, battery state and
   the OS "reduce motion" setting.
 
+## Try it on Windows
+
+1. Run `Velune_0.1.0_x64-setup.exe`. Builds are not code-signed yet, so
+   Windows SmartScreen may say "Windows protected your PC". Choose
+   **More info → Run anyway**. The portable zip works too: unzip it and run
+   `Velune.exe`. Keep `WebView2Loader.dll` next to it.
+2. Start playing music in Spotify, a browser, or any app that shows up in the
+   Windows volume flyout. The widget appears in the top-right corner.
+3. Right-click the widget (or click the tray icon) to open **Settings**. The
+   tray menu also has click-through, lock, always-on-top, performance mode
+   and Quit.
+
+Settings live in `%APPDATA%\app.velune.widget`. Put your own lyrics in
+`%LOCALAPPDATA%\app.velune.widget\lyrics` as `Artist - Title.lrc`.
+
+Every push builds fresh installers in GitHub Actions (**Actions → Build →
+Artifacts**). The workflow uses the official MSVC toolchain on a Windows runner.
+
 ## Performance design
 
 | Rule | How |
