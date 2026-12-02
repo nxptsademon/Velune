@@ -75,7 +75,7 @@ fn sniff_mime(b: &[u8]) -> Option<&'static str> {
     }
 }
 
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+#[cfg_attr(windows, allow(dead_code))]
 /// Load art from an MPRIS-style URL (`file://` or `http(s)://`).
 pub fn load_url(url: &str) -> Option<Vec<u8>> {
     if let Some(path) = url.strip_prefix("file://") {

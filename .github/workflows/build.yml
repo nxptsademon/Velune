@@ -114,7 +114,7 @@ jobs:
             Velune to Applications. The app is not notarized yet: the first time,
             right-click Velune → **Open**. If macOS says the app "is damaged", run
             `xattr -cr /Applications/Velune.app` in Terminal once.
-            Music detection is not available on macOS yet.
+            Works with Spotify and Apple Music. Allow the Automation prompt when it appears.
 
             ## Linux
             `.deb` for Debian/Ubuntu, or the `.AppImage` for other distributions.

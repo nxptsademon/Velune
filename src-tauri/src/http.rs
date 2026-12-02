@@ -29,7 +29,7 @@ pub fn agent() -> &'static Agent {
     })
 }
 
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+#[cfg_attr(windows, allow(dead_code))]
 /// GET a URL and return the body bytes, refusing bodies above `limit`.
 pub fn get_bytes(url: &str, limit: u64) -> Option<Vec<u8>> {
     let mut resp = agent().get(url).call().ok()?;

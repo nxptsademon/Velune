@@ -14,7 +14,9 @@ use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
 #[cfg(target_os = "linux")]
 mod mpris;
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 mod unsupported;
 #[cfg(windows)]
 mod gsmtc;
@@ -131,7 +133,9 @@ pub fn start<R: Runtime>(app: AppHandle<R>) {
     let sink = gsmtc::start(app.clone());
     #[cfg(target_os = "linux")]
     let sink = mpris::start(app.clone());
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(target_os = "macos")]
+    let sink = macos::start(app.clone());
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     let sink = unsupported::start(app.clone());
     *app.state::<MediaState>().sink.lock().unwrap() = Some(sink);
 }

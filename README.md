@@ -18,15 +18,15 @@ footprint alone exceeds the memory budget.
 
 Click a file, then **Download raw file** (the download icon at the top right).
 These are preview builds: not code-signed, so see the install notes for
-[Windows](#try-it-on-windows) and [macOS](#try-it-on-macos). Music detection
-is not available on macOS yet. Builds for every commit, including Linux
+[Windows](#try-it-on-windows) and [macOS](#try-it-on-macos). On macOS, Velune
+works with Spotify and Apple Music. Builds for every commit, including Linux
 packages, are also under **Actions → Build → Artifacts**.
 
 ## Features
 
 - **Now playing, event-driven.** Windows uses the system media session (GSMTC),
-  Linux uses MPRIS over D-Bus. Neither polls. macOS shows the "nothing playing"
-  state for now.
+  Linux uses MPRIS over D-Bus, and macOS listens to Spotify's and Apple Music's
+  change notifications. None of them poll.
 - **Lyrics.** Local `.lrc`/`.txt` files first, then [LRCLIB](https://lrclib.net)
   (free, no key), cached on disk, including "not found" results. Line-by-line
   or scrolling display, word-by-word sync (real word timings from enhanced LRC,
@@ -82,8 +82,11 @@ right-click Velune → **Open**. If macOS says it "is damaged and can't be opene
 xattr -cr /Applications/Velune.app
 ```
 
-Velune lives in the menu bar (no Dock icon). **Music detection is not
-implemented on macOS yet**, so the widget shows "Nothing playing".
+Velune lives in the menu bar (no Dock icon). On macOS it works with
+**Spotify** and **Apple Music**; browsers are not supported. The first time a
+song plays, macOS asks whether Velune may control Spotify or Music. Click
+**OK**, or Velune can't read the song. You can change this later in System
+Settings → Privacy & Security → Automation.
 
 ## Performance design
 
@@ -197,7 +200,7 @@ music paused, "Frame loop" should read *stopped (idle)*.
 
 ## Known limitations
 
-- **macOS:** no now-playing backend yet (needs the private MediaRemote framework).
+- **macOS:** only Spotify and Apple Music are detected. Browsers would need Apple's private MediaRemote framework, which recent macOS versions restrict.
 - **Visualizer** is procedural. Real audio capture (WASAPI loopback + FFT)
   would cost CPU continuously, so it is not included.
 - **Live wallpaper integration** (e.g. Wallpaper Engine) is not implemented.
