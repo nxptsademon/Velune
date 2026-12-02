@@ -716,6 +716,51 @@ html {
   display: none;
 }
 
+/* ---------------------------------------------- hiding the track info */
+
+.card.no-title .title-clip,
+.card.no-artist .artist,
+.card.no-meta .meta {
+  display: none;
+}
+/* Without title/artist the controls sit centred beside the artwork. */
+.card.no-meta:not(.ly-missing) .controls {
+  align-self: center;
+}
+/* No lyrics for this song: show the track name rather than an empty widget. */
+.card.ly-missing.no-meta .meta,
+.layout-lyrics-only.ly-missing .meta {
+  display: block;
+}
+.card.ly-missing.no-title .title-clip,
+.layout-lyrics-only.ly-missing .title-clip {
+  display: block;
+}
+.card.ly-missing.no-artist .artist,
+.layout-lyrics-only.ly-missing .artist {
+  display: block;
+}
+
+/* Lyrics only: nothing but the lyrics. Right-click still opens settings. */
+.layout-lyrics-only {
+  --w: 24rem;
+  --ly-scale: 1.25;
+  --pad: 0.85rem;
+}
+.layout-lyrics-only .content {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'lyrics';
+}
+.layout-lyrics-only :is(.art-wrap, .meta, .controls, .timeline) {
+  display: none;
+}
+.layout-lyrics-only.ly-missing .content {
+  grid-template-areas: 'meta';
+}
+.layout-lyrics-only .empty {
+  grid-area: auto;
+}
+
 /* ------------------------------------------------------------------ misc */
 
 .stats {

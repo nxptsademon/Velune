@@ -14,7 +14,7 @@ export type DeepPartial<T> = T extends (infer U)[]
     ? { [K in keyof T]?: DeepPartial<T[K]> }
     : T;
 
-export type LayoutId = 'card' | 'compact' | 'island' | 'bar' | 'lyrics' | 'tile';
+export type LayoutId = 'card' | 'compact' | 'island' | 'bar' | 'lyrics' | 'tile' | 'lyrics-only';
 export type BackgroundType =
   | 'transparent'
   | 'glass'
@@ -48,7 +48,7 @@ export interface Appearance {
   textColor: string;
   font: { family: string; size: number; weight: number };
   align: Align;
-  show: { art: boolean; album: boolean; controls: boolean; progress: boolean; time: boolean };
+  show: { title: boolean; artist: boolean; art: boolean; album: boolean; controls: boolean; progress: boolean; time: boolean };
 }
 
 export interface Background {
@@ -158,7 +158,7 @@ export const DEFAULT_SETTINGS: Settings = {
     textColor: '#ffffff',
     font: { family: 'system', size: 1, weight: 600 },
     align: 'left',
-    show: { art: true, album: false, controls: true, progress: true, time: true },
+    show: { title: true, artist: true, art: true, album: false, controls: true, progress: true, time: true },
   },
   background: {
     type: 'album',
@@ -283,7 +283,7 @@ export function normalizeSettings(raw: unknown): Settings {
   s.animations = normalizeAnimations(src.animations);
 
   const ap = s.appearance;
-  ap.layout = oneOf(ap.layout, ['card', 'compact', 'island', 'bar', 'lyrics', 'tile'], 'card');
+  ap.layout = oneOf(ap.layout, ['card', 'compact', 'island', 'bar', 'lyrics', 'tile', 'lyrics-only'], 'card');
   ap.scale = clamp(ap.scale, 0.6, 2);
   ap.widthAdjust = clamp(ap.widthAdjust, -6, 16);
   ap.cornerRadius = clamp(ap.cornerRadius, 0, 48);

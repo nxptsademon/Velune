@@ -140,6 +140,8 @@ async function main() {
           ]),
         ]),
         group('Show', [
+          toggle(ctx, 'appearance.show.title', 'Song title', { hint: 'Shown anyway when a song has no lyrics' }),
+          toggle(ctx, 'appearance.show.artist', 'Artist'),
           toggle(ctx, 'appearance.show.art', 'Album art'),
           toggle(ctx, 'appearance.show.album', 'Album name'),
           toggle(ctx, 'appearance.show.controls', 'Playback controls'),

@@ -33,6 +33,14 @@ describe('normalizeSettings', () => {
     expect(s.performance.fpsCap).toBe(60);
   });
 
+  it('keeps the lyrics-only layout and track-info toggles', () => {
+    const s = normalizeSettings({ appearance: { layout: 'lyrics-only', show: { title: false, artist: false } } });
+    expect(s.appearance.layout).toBe('lyrics-only');
+    expect(s.appearance.show.title).toBe(false);
+    expect(s.appearance.show.artist).toBe(false);
+    expect(normalizeSettings({}).appearance.show.title).toBe(true);
+  });
+
   it('accepts monitor lists', () => {
     expect(normalizeSettings({ behavior: { monitors: ['A', 3, 'B'] } }).behavior.monitors).toEqual(['A', 'B']);
     expect(normalizeSettings({ behavior: { monitors: 'all' } }).behavior.monitors).toBe('all');

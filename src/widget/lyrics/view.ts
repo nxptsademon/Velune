@@ -107,6 +107,7 @@ export class LyricsView {
     const wasHidden = this.host.classList.contains('is-hidden');
     const hidden = this.status === 'off' || this.status === 'none' || (this.status === 'loading' && wasHidden);
     this.host.classList.toggle('is-hidden', hidden);
+    this.host.closest('.card')?.classList.toggle('ly-missing', hidden);
     if (this.status === 'instrumental') {
       const note = document.createElement('div');
       note.className = 'ly-line ly-note is-active';

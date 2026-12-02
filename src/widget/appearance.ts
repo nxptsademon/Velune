@@ -1,7 +1,7 @@
 import { fontStack, type LayoutId, type Settings } from '../shared/settings';
 import { hexToRgbString, secondaryAccent } from './color';
 
-const LAYOUTS: LayoutId[] = ['card', 'compact', 'island', 'bar', 'lyrics', 'tile'];
+const LAYOUTS: LayoutId[] = ['card', 'compact', 'island', 'bar', 'lyrics', 'tile', 'lyrics-only'];
 /** Layouts that honour the lyrics "position" setting. */
 const POSITIONABLE: LayoutId[] = ['card', 'tile', 'lyrics'];
 
@@ -46,6 +46,9 @@ export function applyAppearance(card: HTMLElement, stage: HTMLElement, s: Settin
   c.setProperty('--align', ap.align);
   c.setProperty('--justify', ap.align === 'center' ? 'center' : ap.align === 'right' ? 'flex-end' : 'flex-start');
 
+  card.classList.toggle('no-title', !ap.show.title);
+  card.classList.toggle('no-artist', !ap.show.artist);
+  card.classList.toggle('no-meta', !ap.show.title && !ap.show.artist && !ap.show.album);
   card.classList.toggle('no-art', !ap.show.art);
   card.classList.toggle('show-album', ap.show.album);
   card.classList.toggle('no-controls', !ap.show.controls);

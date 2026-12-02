@@ -515,6 +515,9 @@ input[type='color']::-webkit-color-swatch {
 .thumb-tile .t { left: 36%; top: 70%; width: 28%; height: 8%; }
 .thumb-tile .t2 { left: 40%; top: 82%; width: 20%; height: 6%; }
 .thumb-tile .p, .thumb-tile .l, .thumb-tile .l2 { display: none; }
+.thumb-lyrics-only .a, .thumb-lyrics-only .t, .thumb-lyrics-only .t2, .thumb-lyrics-only .p { display: none; }
+.thumb-lyrics-only .l { left: 12%; top: 30%; width: 76%; height: 16%; background: rgba(255,255,255,.6); }
+.thumb-lyrics-only .l2 { left: 18%; top: 56%; width: 64%; height: 12%; }
 
 /* -------------------------------------------------------------- modules */
 .modules h4 {

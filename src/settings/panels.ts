@@ -34,6 +34,7 @@ const LAYOUTS: [LayoutId, string, string][] = [
   ['bar', 'Bar', 'Wide strip with an inline lyric line'],
   ['lyrics', 'Lyrics', 'Big lyrics, small track info'],
   ['tile', 'Tile', 'Large artwork tile'],
+  ['lyrics-only', 'Lyrics only', 'Just the lyrics, nothing else'],
 ];
 
 /** Tiny CSS mock-ups of each layout, so users see what they pick. */
