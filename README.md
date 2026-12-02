@@ -9,6 +9,19 @@ Built with [Tauri 2](https://tauri.app) (Rust + the OS webview) and plain
 TypeScript, with no UI framework. Electron was ruled out because its idle
 footprint alone exceeds the memory budget.
 
+## Download
+
+| Platform | File |
+| --- | --- |
+| **Windows** 10/11 (64-bit) | [Velune_0.1.0_x64-setup.exe](downloads/Velune_0.1.0_x64-setup.exe) |
+| **macOS** 11+ (Apple Silicon and Intel) | [Velune_0.1.0_universal.dmg](downloads/Velune_0.1.0_universal.dmg) |
+
+Click a file, then **Download raw file** (the download icon at the top right).
+These are preview builds: not code-signed, so see the install notes for
+[Windows](#try-it-on-windows) and [macOS](#try-it-on-macos). Music detection
+is not available on macOS yet. Builds for every commit, including Linux
+packages, are also under **Actions → Build → Artifacts**.
+
 ## Features
 
 - **Now playing, event-driven.** Windows uses the system media session (GSMTC),
