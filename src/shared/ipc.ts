@@ -41,6 +41,12 @@ export interface AppInfo {
   monitors: string[];
 }
 
+export interface ShortcutProblem {
+  action: string;
+  shortcut: string;
+  error: string;
+}
+
 export type MediaCommand =
   | { action: 'toggle' }
   | { action: 'next' }
@@ -73,6 +79,8 @@ export interface Bridge {
   openSettings(): Promise<void>;
   importMedia(file: File): Promise<string>;
   saveTextFile(name: string, contents: string): Promise<string>;
+  shortcutStatus(): Promise<ShortcutProblem[]>;
+  checkForUpdates(): Promise<string>;
   emit(event: string, payload: unknown): Promise<void>;
   listen<T>(event: string, cb: (payload: T) => void): Promise<Unlisten>;
 }
@@ -118,6 +126,8 @@ async function createNative(): Promise<Bridge> {
       return invoke<string>('import_media', bytes, { headers: { 'x-file-ext': ext } });
     },
     saveTextFile: (name, contents) => invoke<string>('save_text_file', { name, contents }),
+    shortcutStatus: () => invoke<ShortcutProblem[]>('shortcut_status'),
+    checkForUpdates: () => invoke<string>('check_for_updates'),
     emit: (event, payload) => emit(event, payload),
     listen: (event, cb) => listen(event, (e) => cb(e.payload as never)),
   };

@@ -12,12 +12,13 @@ mod http;
 mod lyrics;
 mod media;
 mod settings;
+mod shortcuts;
 mod tray;
+mod updater;
 mod webview_tuning;
 mod widgets;
 
-use tauri::{AppHandle, RunEvent, Runtime};
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use tauri::RunEvent;
 
 pub fn run() {
     #[cfg(target_os = "linux")]
@@ -30,18 +31,18 @@ pub fn run() {
         }))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, _shortcut, event| {
-                    if event.state == ShortcutState::Pressed {
-                        settings::toggle_click_through(app);
-                    }
-                })
+                .with_handler(|app, shortcut, event| shortcuts::handle(app, shortcut, event))
                 .build(),
         )
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .register_uri_scheme_protocol("art", art::protocol)
         .manage(settings::SettingsStore::default())
         .manage(media::MediaState::default())
         .manage(art::ArtStore::default())
         .manage(widgets::WidgetState::default())
+        .manage(shortcuts::Registry::default())
+        .manage(updater::UpdateState::default())
         .invoke_handler(tauri::generate_handler![
             settings::get_settings,
             settings::update_settings,
@@ -54,6 +55,8 @@ pub fn run() {
             widgets::import_media,
             widgets::save_text_file,
             widgets::set_widgets_hidden,
+            shortcuts::shortcut_status,
+            updater::check_for_updates,
         ])
         .setup(|app| {
             let handle = app.handle();
@@ -65,8 +68,9 @@ pub fn run() {
             if let Err(e) = tray::init(handle) {
                 eprintln!("velune: tray unavailable: {e}");
             }
-            register_hotkey(handle);
+            shortcuts::register_all(handle);
             media::start(handle.clone());
+            updater::start(handle.clone());
             lyrics::prune_cache(handle);
             widgets::prune_media(handle);
             Ok(())
@@ -81,16 +85,3 @@ pub fn run() {
             _ => {}
         });
 }
-
-pub(crate) fn register_hotkey<R: Runtime>(app: &AppHandle<R>) {
-    let shortcuts = app.global_shortcut();
-    let _ = shortcuts.unregister_all();
-    let combo = settings::behavior(app).click_through_hotkey;
-    if combo.trim().is_empty() {
-        return;
-    }
-    if let Err(e) = shortcuts.register(combo.as_str()) {
-        eprintln!("velune: could not register hotkey '{combo}': {e}");
-    }
-}
-

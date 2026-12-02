@@ -36,7 +36,6 @@ pub struct Behavior {
     pub hide_delay_sec: f64,
     /// `"primary"`, `"all"`, or an array of monitor names.
     pub monitors: Value,
-    pub click_through_hotkey: String,
 }
 
 impl Default for Behavior {
@@ -50,7 +49,6 @@ impl Default for Behavior {
             show_only_when_playing: false,
             hide_delay_sec: 4.0,
             monitors: json!("primary"),
-            click_through_hotkey: "CmdOrCtrl+Alt+Shift+C".into(),
         }
     }
 }
@@ -131,12 +129,16 @@ pub async fn update_settings<R: Runtime>(
 fn replace<R: Runtime>(app: &AppHandle<R>, settings: Value, source: String) {
     let old_behavior = behavior(app);
     let old_bg = background_type(app);
+    let old_shortcuts = crate::shortcuts::configured(app);
     *app.state::<SettingsStore>().value.lock().unwrap() = settings.clone();
     let _ = app.emit(
         "settings-changed",
         json!({ "settings": settings, "source": source }),
     );
     crate::widgets::apply_settings(app, &old_behavior, &old_bg);
+    if crate::shortcuts::configured(app) != old_shortcuts {
+        crate::shortcuts::register_all(app);
+    }
     crate::tray::sync(app);
     schedule_save(app);
 }
@@ -158,6 +160,12 @@ pub fn set_path<R: Runtime>(app: &AppHandle<R>, path: &str, new_value: Value) {
         node = obj.entry((*key).to_string()).or_insert_with(|| json!({}));
     }
     replace(app, doc, "backend".into());
+}
+
+pub fn auto_updates<R: Runtime>(app: &AppHandle<R>) -> bool {
+    let store = app.state::<SettingsStore>();
+    let v = store.value.lock().unwrap();
+    v.pointer("/updates/auto").and_then(Value::as_bool).unwrap_or(true)
 }
 
 pub fn toggle_click_through<R: Runtime>(app: &AppHandle<R>) {

@@ -62,11 +62,47 @@ packages, are also under **Actions → Build → Artifacts**.
 Settings live in `%APPDATA%\app.velune.widget`. Put your own lyrics in
 `%LOCALAPPDATA%\app.velune.widget\lyrics` as `Artist - Title.lrc`.
 
-Installers are on the repository's **Releases** page. Every push also builds
-fresh installers in GitHub Actions (**Actions → Build → Artifacts**), using the
-official MSVC toolchain on a Windows runner. To publish a new release, push a
-version tag: `git tag v0.2.0 && git push origin v0.2.0`. Tags with a hyphen,
-such as `v0.2.0-beta`, become pre-releases.
+Every push builds fresh installers in GitHub Actions (**Actions → Build →
+Artifacts**), using the official MSVC toolchain on a Windows runner.
+
+## Keyboard shortcuts
+
+These work anywhere, even while a game or another app has focus. Change or
+turn them off in **Settings → Shortcuts**.
+
+| Action | Windows / Linux | macOS |
+| --- | --- | --- |
+| Play / pause | Ctrl + Alt + Shift + P | ⌘ ⌥ ⇧ P |
+| Next / previous track | Ctrl + Alt + Shift + → / ← | ⌘ ⌥ ⇧ → / ← |
+| Show / hide the widget | Ctrl + Alt + Shift + V | ⌘ ⌥ ⇧ V |
+| Switch to / from Lyrics only | Ctrl + Alt + Shift + L | ⌘ ⌥ ⇧ L |
+| Click-through on / off | Ctrl + Alt + Shift + C | ⌘ ⌥ ⇧ C |
+| Open settings | Ctrl + Alt + Shift + S | ⌘ ⌥ ⇧ S |
+
+## Updates
+
+Velune checks for a new version at startup and every few hours, and asks
+before installing anything (**Update now** / **Later**). Turn this off or check
+manually in **Settings → About**, or use **Check for updates…** in the tray
+menu. Downloads are verified against the public key in
+`src-tauri/tauri.conf.json`, so only builds signed with the matching private
+key are ever installed.
+
+### Publishing a release
+
+1. One-time setup: add the update-signing private key as the repository secret
+   `TAURI_SIGNING_PRIVATE_KEY` (**Settings → Secrets and variables → Actions**).
+   If the key has a password, add it as `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+   To use a new key pair instead, run `npx tauri signer generate -w velune.key`
+   and put the contents of `velune.key.pub` into `plugins.updater.pubkey` in
+   `src-tauri/tauri.conf.json`.
+2. On GitHub, **Releases → Draft a new release**, create a tag such as
+   `v0.2.0` and publish it.
+
+GitHub Actions then builds every platform with version `0.2.0` (taken from the
+tag), attaches the installers to the release and uploads `latest.json`, which
+installed copies read to find the update. Tags with a hyphen (`v0.2.0-beta`)
+become pre-releases, which the in-app updater ignores.
 
 ## Try it on macOS
 

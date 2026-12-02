@@ -39,6 +39,7 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         &[&perf[0].1, &perf[1].1, &perf[2].1, &perf[3].1],
     )?;
     let open = MenuItem::with_id(app, "settings", "Settings…", true, none)?;
+    let updates = MenuItem::with_id(app, "updates", "Check for updates…", true, none)?;
     let quit = MenuItem::with_id(app, "quit", "Quit Velune", true, none)?;
     let menu = Menu::with_items(
         app,
@@ -51,6 +52,7 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
             &perf_menu,
             &PredefinedMenuItem::separator(app)?,
             &open,
+            &updates,
             &quit,
         ],
     )?;
@@ -71,6 +73,7 @@ pub fn init<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
                 settings::set_path(app, "behavior.alwaysOnTop", json!(!v));
             }
             "settings" => widgets::open_settings(app),
+            "updates" => crate::updater::check_from_tray(app),
             "quit" => {
                 settings::flush(app);
                 app.exit(0);

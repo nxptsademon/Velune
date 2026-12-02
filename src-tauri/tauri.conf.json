@@ -46,6 +46,18 @@
     "macOS": {
       "signingIdentity": "-",
       "minimumSystemVersion": "11.0"
+    },
+    "createUpdaterArtifacts": false
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ3N0Q2MzRCM0VDMUY3QzEKUldUQjk4RStTMk45MXdiRzZSazM2VXBzTENOQmpjV3ZUUEt1b3dOVFBoU2YrRGp4dCthY3pLVXUK",
+      "endpoints": [
+        "https://github.com/nxptsademon/Velune/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

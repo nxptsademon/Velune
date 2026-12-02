@@ -163,6 +163,13 @@ pub fn media_state(state: State<'_, MediaState>) -> NowPlaying {
     state.current.lock().unwrap().clone()
 }
 
+/// Send a playback command to the active player.
+pub fn send<R: Runtime>(app: &AppHandle<R>, command: Command) {
+    if let Some(sink) = app.state::<MediaState>().sink.lock().unwrap().as_ref() {
+        sink(command);
+    }
+}
+
 #[tauri::command]
 pub fn media_control(state: State<'_, MediaState>, command: Command) {
     if let Some(sink) = state.sink.lock().unwrap().as_ref() {

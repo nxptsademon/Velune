@@ -7,8 +7,8 @@ import './settings.css';
 import { EASINGS } from '../engine/catalog';
 import { bridge, type AppInfo } from '../shared/ipc';
 import { exportSettings, parseSettings } from '../shared/presets';
-import { cloneSettings, DEFAULT_SETTINGS, normalizeSettings, setPath, type Settings } from '../shared/settings';
-import { color, group, h, pct, px, range, segmented, select, text, times, toggle, type Control, type FormCtx } from './form';
+import { cloneSettings, DEFAULT_SETTINGS, normalizeSettings, setPath, SHORTCUT_ACTIONS, type Settings } from '../shared/settings';
+import { color, group, h, pct, px, range, segmented, select, times, toggle, type Control, type FormCtx } from './form';
 import {
   backgroundGallery,
   fontPicker,
@@ -21,6 +21,7 @@ import {
   packGallery,
   perfStatus,
   presetManager,
+  shortcutEditor,
   type PanelEnv,
   type PerfStatus,
 } from './panels';
@@ -57,6 +58,7 @@ async function main() {
   };
 
   const controls: Control[] = [];
+  const mac = info.os === 'macos';
   const refresh = () => {
     for (const c of controls) c.update(state);
   };
@@ -91,6 +93,11 @@ async function main() {
 
   const bgIs = (...types: string[]) => (s: Settings) => types.includes(s.background.type);
   const notBg = (...types: string[]) => (s: Settings) => !types.includes(s.background.type);
+
+  const shortcuts = shortcutEditor(env, SHORTCUT_ACTIONS, DEFAULT_SETTINGS.shortcuts, mac);
+  const refreshShortcutStatus = () => void api.shortcutStatus().then(shortcuts.setProblems, () => {});
+  refreshShortcutStatus();
+  void api.listen('shortcut-status', refreshShortcutStatus);
 
   // ----------------------------------------------------------- sections
   const sections: Section[] = [
@@ -258,8 +265,7 @@ async function main() {
       build: () => [
         group('Window', [
           toggle(ctx, 'behavior.alwaysOnTop', 'Always on top'),
-          toggle(ctx, 'behavior.clickThrough', 'Click-through', { hint: 'Mouse passes through the widget. Turn off from the tray menu or the hotkey.' }),
-          text(ctx, 'behavior.clickThroughHotkey', 'Click-through hotkey', { placeholder: 'CmdOrCtrl+Alt+Shift+C', hint: 'Leave empty to disable' }),
+          toggle(ctx, 'behavior.clickThrough', 'Click-through', { hint: 'Mouse passes through the widget. Turn off from the tray menu or its shortcut.' }),
           toggle(ctx, 'behavior.lockPosition', 'Lock position'),
           toggle(ctx, 'behavior.snapToEdges', 'Snap to screen edges'),
           range(ctx, 'behavior.snapThreshold', 'Snap distance', { min: 4, max: 80, step: 1, format: px, when: (s) => s.behavior.snapToEdges }),
@@ -272,6 +278,14 @@ async function main() {
           toggle(ctx, 'behavior.showOnlyWhenPlaying', 'Show only while music plays'),
           range(ctx, 'behavior.hideDelaySec', 'Hide delay', { min: 0, max: 120, step: 1, format: (v) => `${v} s`, when: (s) => s.behavior.showOnlyWhenPlaying }),
         ]),
+      ],
+    },
+    {
+      id: 'shortcuts',
+      title: 'Shortcuts',
+      icon: 'M3 7h18v10H3z M7 11h.01 M11 11h.01 M15 11h.01 M8 14h8',
+      build: () => [
+        group('Keyboard shortcuts', [shortcuts.control], 'These work anywhere, even while another app or a game has focus. Click a shortcut and press the new keys.'),
       ],
     },
     {
@@ -333,7 +347,24 @@ async function main() {
             env.toast('Settings reset');
           }
         });
+        const updateStatus = h('span', { class: 'muted' });
+        const checkBtn = h('button', { type: 'button', class: 'btn ghost' }, 'Check for updates now');
+        checkBtn.addEventListener('click', async () => {
+          checkBtn.disabled = true;
+          updateStatus.textContent = 'Checking…';
+          try {
+            updateStatus.textContent = await api.checkForUpdates();
+          } catch (e) {
+            updateStatus.textContent = String(e);
+          } finally {
+            checkBtn.disabled = false;
+          }
+        });
         return [
+          group('Updates', [
+            toggle(ctx, 'updates.auto', 'Check for updates automatically', { hint: 'At startup and every few hours. You are always asked before anything is installed.' }),
+            custom(h('div', { class: 'inline' }, checkBtn, updateStatus)),
+          ]),
           group('Velune', [
             custom(
               h(
@@ -357,6 +388,7 @@ async function main() {
                 'ul',
                 { class: 'tips' },
                 h('li', {}, 'Right-click the widget to open these settings.'),
+                h('li', {}, 'Keyboard shortcuts work even while a game has focus; change them under Shortcuts.'),
                 h('li', {}, 'Drag the widget anywhere; it snaps to screen edges and remembers its position per monitor.'),
                 h('li', {}, 'The tray icon has quick toggles for click-through, lock, always-on-top and the performance mode.'),
               ),

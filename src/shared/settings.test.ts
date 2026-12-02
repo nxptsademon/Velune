@@ -41,6 +41,12 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({}).appearance.show.title).toBe(true);
   });
 
+  it('migrates the old click-through hotkey and sanitizes shortcuts', () => {
+    expect(normalizeSettings({ behavior: { clickThroughHotkey: 'Ctrl+F9' } }).shortcuts.clickThrough).toBe('Ctrl+F9');
+    expect(normalizeSettings({ shortcuts: { next: 'Ctrl+"; rm' } }).shortcuts.next).toBe('Ctrl+rm');
+    expect(normalizeSettings({ shortcuts: { next: '' } }).shortcuts.next).toBe('');
+  });
+
   it('accepts monitor lists', () => {
     expect(normalizeSettings({ behavior: { monitors: ['A', 3, 'B'] } }).behavior.monitors).toEqual(['A', 'B']);
     expect(normalizeSettings({ behavior: { monitors: 'all' } }).behavior.monitors).toBe('all');

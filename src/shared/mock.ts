@@ -258,6 +258,8 @@ export function createMockBridge(): Bridge {
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       return `Downloads/${name}`;
     },
+    shortcutStatus: async () => [],
+    checkForUpdates: async () => 'Velune dev is the latest version (browser preview).',
     async emit(event, payload) {
       eventListeners.get(event)?.forEach((l) => l(payload));
       channel.postMessage({ kind: 'event', event, payload });

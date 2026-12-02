@@ -464,3 +464,146 @@ export function perfStatus(env: PanelEnv): Control {
     for (const [k, v] of rows) dl.append(h('dt', {}, k), h('dd', {}, v));
   });
 }
+
+// ------------------------------------------------------------ shortcuts
+
+const KEY_NAMES: Record<string, string> = {
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  Space: 'Space',
+  Escape: 'Esc',
+  Backquote: '`',
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backslash: '\\',
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  MediaPlayPause: 'Play/Pause key',
+  MediaTrackNext: 'Next key',
+  MediaTrackPrevious: 'Previous key',
+};
+
+/** "CmdOrCtrl+Alt+KeyP" → "Ctrl + Alt + P" (or "⌘ ⌥ P" on macOS). */
+export function formatShortcut(combo: string, mac: boolean): string {
+  if (!combo) return 'Not set';
+  const parts = combo.split('+').map((p) => {
+    const u = p.toLowerCase();
+    if (['cmdorctrl', 'commandorcontrol', 'cmdorcontrol', 'commandorctrl'].includes(u)) return mac ? '⌘' : 'Ctrl';
+    if (['ctrl', 'control'].includes(u)) return mac ? '⌃' : 'Ctrl';
+    if (['alt', 'option'].includes(u)) return mac ? '⌥' : 'Alt';
+    if (u === 'shift') return mac ? '⇧' : 'Shift';
+    if (['super', 'cmd', 'command', 'meta'].includes(u)) return mac ? '⌘' : 'Win';
+    if (/^key[a-z]$/i.test(p)) return p.slice(3).toUpperCase();
+    if (/^digit\d$/i.test(p)) return p.slice(5);
+    return KEY_NAMES[p] ?? p;
+  });
+  return mac ? parts.join(' ') : parts.join(' + ');
+}
+
+const MODIFIER_CODES = /^(Shift|Control|Alt|Meta|OS)(Left|Right)?$/;
+
+/** Turn a keydown into the hotkey syntax the backend understands, or null. */
+export function comboFromEvent(e: KeyboardEvent, mac: boolean): string | null {
+  if (MODIFIER_CODES.test(e.code) || !e.code) return null;
+  const mods: string[] = [];
+  if (mac ? e.metaKey : e.ctrlKey) mods.push('CmdOrCtrl');
+  if (mac && e.ctrlKey) mods.push('Ctrl');
+  if (!mac && e.metaKey) mods.push('Super');
+  if (e.altKey) mods.push('Alt');
+  if (e.shiftKey) mods.push('Shift');
+  return [...mods, e.code].join('+');
+}
+
+/** Keys that are safe to use without modifiers (they don't type text). */
+const STANDALONE = /^(F\d{1,2}|Media\w+|AudioVolume\w+)$/;
+
+export function shortcutEditor(
+  env: PanelEnv,
+  actions: ReadonlyArray<readonly [string, string]>,
+  defaults: Record<string, string>,
+  mac: boolean,
+): { control: Control; setProblems(p: { action: string; error: string }[]): void } {
+  const wrap = h('div', { class: 'shortcuts' });
+  let problems: { action: string; error: string }[] = [];
+  let recording: string | null = null;
+  const rows = new Map<string, { key: HTMLButtonElement; note: HTMLElement; clear: HTMLButtonElement }>();
+  let stopRecording: (() => void) | null = null;
+
+  const record = (action: string) => {
+    stopRecording?.();
+    recording = action;
+    const row = rows.get(action)!;
+    row.key.textContent = 'Press keys…  (Esc to cancel)';
+    row.key.classList.add('recording');
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.code === 'Escape') return finish(null);
+      const combo = comboFromEvent(e, mac);
+      if (!combo) return; // only a modifier so far
+      const hasModifier = combo.includes('+');
+      if (!hasModifier && !STANDALONE.test(e.code)) {
+        row.note.textContent = 'Add Ctrl, Alt, Shift or ' + (mac ? '⌘' : 'Win') + ' so normal typing is not captured.';
+        row.note.className = 'shortcut-note warn';
+        return;
+      }
+      finish(combo);
+    };
+    const finish = (combo: string | null) => {
+      window.removeEventListener('keydown', onKey, true);
+      row.key.classList.remove('recording');
+      recording = null;
+      stopRecording = null;
+      if (combo) env.ctx.set(`shortcuts.${action}`, combo);
+      else update(env.ctx.get());
+    };
+    stopRecording = () => finish(null);
+    window.addEventListener('keydown', onKey, true);
+  };
+
+  for (const [action, label] of actions) {
+    const key = h('button', { type: 'button', class: 'keycap', title: 'Click, then press the new keys' });
+    const clear = h('button', { type: 'button', class: 'btn small ghost', title: 'Turn this shortcut off' }, 'Clear');
+    const note = h('div', { class: 'shortcut-note' });
+    key.addEventListener('click', () => record(action));
+    clear.addEventListener('click', () => env.ctx.set(`shortcuts.${action}`, ''));
+    rows.set(action, { key, note, clear });
+    wrap.append(
+      h('div', { class: 'row' }, h('div', { class: 'row-label' }, h('label', {}, label), note), h('div', { class: 'row-control' }, key, clear)),
+    );
+  }
+  const reset = h('button', { type: 'button', class: 'btn ghost' }, 'Reset all to defaults');
+  reset.addEventListener('click', () => {
+    stopRecording?.();
+    env.ctx.set('shortcuts', { ...defaults });
+    env.toast('Shortcuts reset');
+  });
+  wrap.append(h('div', { class: 'inline' }, reset));
+
+  const update = (s: Settings) => {
+    const sc = (s as unknown as { shortcuts: Record<string, string> }).shortcuts;
+    for (const [action, row] of rows) {
+      if (recording === action) continue;
+      row.key.textContent = formatShortcut(sc[action] ?? '', mac);
+      row.key.classList.toggle('unset', !sc[action]);
+      row.clear.hidden = !sc[action];
+      const p = problems.find((x) => x.action === action);
+      row.note.textContent = p ? `Not working: ${p.error}` : '';
+      row.note.className = p ? 'shortcut-note warn' : 'shortcut-note';
+    }
+  };
+  return {
+    control: custom(wrap, update),
+    setProblems(p) {
+      problems = p;
+      update(env.ctx.get());
+    },
+  };
+}

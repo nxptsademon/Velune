@@ -243,9 +243,6 @@ pub fn apply_settings<R: Runtime>(app: &AppHandle<R>, old: &Behavior, old_bg: &s
             apply_effects(&w, &bg);
         }
     }
-    if b.click_through_hotkey != old.click_through_hotkey {
-        crate::register_hotkey(app);
-    }
     if b.show_only_when_playing != old.show_only_when_playing || b.hide_delay_sec != old.hide_delay_sec {
         update_visibility(app);
     }

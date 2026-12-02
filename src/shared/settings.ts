@@ -101,7 +101,6 @@ export interface BehaviorSettings {
   showOnlyWhenPlaying: boolean;
   hideDelaySec: number;
   monitors: 'primary' | 'all' | string[];
-  clickThroughHotkey: string;
 }
 
 export interface PerformanceSettings {
@@ -112,6 +111,28 @@ export interface PerformanceSettings {
   batterySaver: boolean;
   respectReducedMotion: boolean;
   showStats: boolean;
+}
+
+/**
+ * Global keyboard shortcuts. Values use the hotkey library's syntax, e.g.
+ * "CmdOrCtrl+Alt+Shift+KeyC"; an empty string disables the shortcut.
+ * Keep the defaults in sync with `DEFAULT_SHORTCUTS` in src-tauri/src/shortcuts.rs.
+ */
+export const SHORTCUT_ACTIONS = [
+  ['playPause', 'Play / pause'],
+  ['next', 'Next track'],
+  ['previous', 'Previous track'],
+  ['toggleWidget', 'Show / hide widget'],
+  ['lyricsOnly', 'Switch to / from Lyrics only'],
+  ['clickThrough', 'Click-through on / off'],
+  ['openSettings', 'Open settings'],
+] as const;
+export type ShortcutAction = (typeof SHORTCUT_ACTIONS)[number][0];
+export type Shortcuts = Record<ShortcutAction, string>;
+
+export interface UpdateSettings {
+  /** Check GitHub for a newer version at startup and every few hours. */
+  auto: boolean;
 }
 
 export interface UserPreset {
@@ -129,6 +150,8 @@ export interface Settings {
   lyrics: LyricsSettings;
   behavior: BehaviorSettings;
   performance: PerformanceSettings;
+  shortcuts: Shortcuts;
+  updates: UpdateSettings;
   presets: UserPreset[];
 }
 
@@ -200,7 +223,6 @@ export const DEFAULT_SETTINGS: Settings = {
     showOnlyWhenPlaying: false,
     hideDelaySec: 4,
     monitors: 'primary',
-    clickThroughHotkey: 'CmdOrCtrl+Alt+Shift+C',
   },
   performance: {
     mode: 'auto',
@@ -210,6 +232,16 @@ export const DEFAULT_SETTINGS: Settings = {
     respectReducedMotion: true,
     showStats: false,
   },
+  shortcuts: {
+    playPause: 'CmdOrCtrl+Alt+Shift+KeyP',
+    next: 'CmdOrCtrl+Alt+Shift+ArrowRight',
+    previous: 'CmdOrCtrl+Alt+Shift+ArrowLeft',
+    toggleWidget: 'CmdOrCtrl+Alt+Shift+KeyV',
+    lyricsOnly: 'CmdOrCtrl+Alt+Shift+KeyL',
+    clickThrough: 'CmdOrCtrl+Alt+Shift+KeyC',
+    openSettings: 'CmdOrCtrl+Alt+Shift+KeyS',
+  },
+  updates: { auto: true },
   presets: [],
 };
 
@@ -345,6 +377,15 @@ export function normalizeSettings(raw: unknown): Settings {
     : rawMon === 'all'
       ? 'all'
       : 'primary';
+
+  for (const [action] of SHORTCUT_ACTIONS) {
+    s.shortcuts[action] = s.shortcuts[action].replace(/[^\w+]/g, '').slice(0, 80);
+  }
+  // v0.1.0 stored the click-through hotkey under behavior.
+  const legacy = isObj(src.behavior) ? src.behavior.clickThroughHotkey : undefined;
+  if (typeof legacy === 'string' && !(isObj(src.shortcuts) && 'clickThrough' in src.shortcuts)) {
+    s.shortcuts.clickThrough = legacy === 'CmdOrCtrl+Alt+Shift+C' ? DEFAULT_SETTINGS.shortcuts.clickThrough : legacy.replace(/[^\w+]/g, '');
+  }
 
   const p = s.performance;
   p.mode = oneOf(p.mode, ['auto', 'eco', 'balanced', 'performance'], 'auto');

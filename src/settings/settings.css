@@ -708,3 +708,36 @@ input[type='color']::-webkit-color-swatch {
     grid-template-columns: 1fr;
   }
 }
+
+/* ------------------------------------------------------------ shortcuts */
+.keycap {
+  min-width: 190px;
+  padding: 7px 12px;
+  border: 1px solid var(--line-2);
+  border-bottom-width: 3px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: 600 13px/1.2 ui-monospace, 'Cascadia Code', monospace;
+  text-align: left;
+  cursor: pointer;
+}
+.keycap:hover {
+  border-color: var(--accent);
+}
+.keycap.unset {
+  color: var(--muted);
+  font-weight: 400;
+}
+.keycap.recording {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.shortcut-note {
+  margin-top: 2px;
+  font-size: 12px;
+}
+.shortcut-note.warn {
+  color: var(--warn);
+}
