@@ -57,6 +57,9 @@ pub fn run() {
         ])
         .setup(|app| {
             let handle = app.handle();
+            // A desktop widget, not a regular app: no Dock icon on macOS.
+            #[cfg(target_os = "macos")]
+            let _ = handle.set_activation_policy(tauri::ActivationPolicy::Accessory);
             settings::init(handle);
             widgets::init(handle);
             if let Err(e) = tray::init(handle) {

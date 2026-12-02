@@ -55,6 +55,23 @@ official MSVC toolchain on a Windows runner. To publish a new release, push a
 version tag: `git tag v0.2.0 && git push origin v0.2.0`. Tags with a hyphen,
 such as `v0.2.0-beta`, become pre-releases.
 
+## Try it on macOS
+
+Download the `.dmg` from the latest **Build** run (artifact `velune-macos`) or
+from Releases. Open it and drag Velune to Applications. It runs on Apple Silicon
+and Intel Macs with macOS 11 or newer.
+
+The app is ad-hoc signed but not notarized, so the first time you open it,
+right-click Velune → **Open**. If macOS says it "is damaged and can't be opened"
+(this happens to unnotarized downloads), run this once in Terminal:
+
+```bash
+xattr -cr /Applications/Velune.app
+```
+
+Velune lives in the menu bar (no Dock icon). **Music detection is not
+implemented on macOS yet**, so the widget shows "Nothing playing".
+
 ## Performance design
 
 | Rule | How |
