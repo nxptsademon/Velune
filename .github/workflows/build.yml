@@ -1,10 +1,13 @@
 name: Build
 
-# Builds installable Windows and Linux packages on every push and on demand.
-# Download them from the run's "Artifacts" section.
+# Builds installable Windows and Linux packages on every push and on demand
+# (download them from the run's "Artifacts" section). Pushing a tag such as
+# v0.1.0 additionally publishes them as a GitHub Release for that tag; tags
+# with a hyphen (v0.1.0-preview) become pre-releases.
 on:
   push:
     branches: ['**']
+    tags: ['v*']
   workflow_dispatch:
 
 concurrency:
@@ -64,3 +67,37 @@ jobs:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.paths }}
           if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Velune ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true
+          files: |
+            artifacts/velune-windows/nsis/*.exe
+            artifacts/velune-windows/msi/*.msi
+            artifacts/velune-linux/deb/*.deb
+            artifacts/velune-linux/appimage/*.AppImage
+          body: |
+            ## Install on Windows
+            Download **`Velune_*_x64-setup.exe`** (or the `.msi`) below and run it.
+            These builds are not code-signed yet, so Windows SmartScreen may show
+            "Windows protected your PC". Choose **More info → Run anyway**.
+
+            Then play music in Spotify, a browser, or any app that appears in the
+            Windows volume flyout. The widget appears in the top-right corner.
+            Right-click it or use the tray icon to open Settings.
+
+            ## Linux
+            `.deb` for Debian/Ubuntu, or the `.AppImage` for other distributions.

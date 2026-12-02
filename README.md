@@ -49,8 +49,11 @@ footprint alone exceeds the memory budget.
 Settings live in `%APPDATA%\app.velune.widget`. Put your own lyrics in
 `%LOCALAPPDATA%\app.velune.widget\lyrics` as `Artist - Title.lrc`.
 
-Every push builds fresh installers in GitHub Actions (**Actions → Build →
-Artifacts**). The workflow uses the official MSVC toolchain on a Windows runner.
+Installers are on the repository's **Releases** page. Every push also builds
+fresh installers in GitHub Actions (**Actions → Build → Artifacts**), using the
+official MSVC toolchain on a Windows runner. To publish a new release, push a
+version tag: `git tag v0.2.0 && git push origin v0.2.0`. Tags with a hyphen,
+such as `v0.2.0-beta`, become pre-releases.
 
 ## Performance design
 
