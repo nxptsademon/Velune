@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Velune</title>
+  </head>
+  <body>
+    <div id="stage">
+      <div id="floater">
+        <div id="card" class="card layout-card is-empty" data-tier="1">
+          <div class="bg" id="bg"></div>
+          <div class="fx-back" id="fxBack"></div>
+          <div class="content" id="content">
+            <div class="art-wrap" id="artWrap">
+              <div class="art-glow"></div>
+              <div class="art-frame">
+                <img id="art" class="art" alt="" decoding="async" draggable="false" />
+                <svg class="art-fallback" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              </div>
+            </div>
+            <div class="meta" id="meta">
+              <div class="title-clip" id="titleClip"><div class="title" id="title"></div></div>
+              <div class="artist" id="artist"></div>
+              <div class="album" id="album"></div>
+            </div>
+            <div class="controls" id="controls">
+              <button class="btn" data-cmd="prev" aria-label="Previous" tabindex="-1">
+                <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12 19 5.5v13z" fill="currentColor"/></svg>
+              </button>
+              <button class="btn btn-play" id="playBtn" data-cmd="toggle" aria-label="Play or pause" tabindex="-1">
+                <svg class="i-play" viewBox="0 0 24 24"><path d="M7 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L8.2 4.1A.8.8 0 0 0 7 4.8z" fill="currentColor"/></svg>
+                <svg class="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/></svg>
+              </button>
+              <button class="btn" data-cmd="next" aria-label="Next" tabindex="-1">
+                <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM14.5 12 5 18.5v-13z" fill="currentColor"/></svg>
+              </button>
+            </div>
+            <div class="timeline" id="timeline">
+              <div class="progress" id="progress"><div class="progress-fill" id="progressFill"></div></div>
+              <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+            </div>
+            <div class="lyrics" id="lyrics"><div class="lyrics-inner" id="lyricsInner"></div></div>
+            <div class="empty" id="empty">Nothing playing</div>
+          </div>
+          <div class="fx-front" id="fxFront"></div>
+          <pre class="stats" id="stats" hidden></pre>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/widget/main.ts"></script>
+  </body>
+</html>

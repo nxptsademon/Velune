@@ -1,0 +1,733 @@
+/*
+ * Widget base styles. Performance rules followed throughout:
+ *  - only transform / opacity are animated continuously (compositor-only)
+ *  - every infinite animation is paused unless music is playing
+ *  - blur filters are applied to static layers only (rasterized once)
+ */
+
+:root {
+  color-scheme: dark;
+  --scale: 1;
+  --margin: 28px;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+html {
+  font-size: calc(16px * var(--scale));
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: var(--margin);
+  width: max-content;
+}
+
+/* ------------------------------------------------------------------ card */
+
+.card {
+  --w: 22rem;
+  --art: 4.6rem;
+  --pad: 0.9rem;
+  --text: #fff;
+  --accent: #8b7bff;
+  --accent-rgb: 139, 123, 255;
+  --accent-2: #b48bff;
+  --radius: 20px;
+  --opacity: 1;
+  --inactive-opacity: 0.55;
+  --card-opacity: var(--opacity);
+  --glass: 0.6;
+  --blur: 40px;
+  --tint: 0.4;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-hover: 0 14px 36px rgba(0, 0, 0, 0.45);
+  --bw: 1px;
+  --bc: rgba(255, 255, 255, 0.12);
+  --font: system-ui, sans-serif;
+  --fw: 600;
+  --fs: 1;
+  --align: left;
+  --justify: flex-start;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --spd: 1;
+  --ly-size: 1;
+  --ly-scale: 1;
+  --ly-weight: 700;
+  --ly-color: #fff;
+  --ly-dim: 0.35;
+  --ly-hl: var(--accent);
+  --ly-lines: 3;
+  --ly-align: left;
+  --ly-font: var(--font);
+  --pg-h: 4px;
+
+  position: relative;
+  box-sizing: border-box;
+  width: calc(var(--w) + var(--width-adjust, 0rem));
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--font);
+  font-weight: var(--fw);
+  opacity: var(--card-opacity);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  isolation: isolate;
+  transition: opacity 0.45s ease;
+}
+
+.card.is-inactive:not(.is-hover) {
+  --card-opacity: calc(var(--opacity) * var(--inactive-opacity));
+}
+.card.is-autohidden:not(.is-hover) {
+  --card-opacity: 0;
+}
+
+/* Window hidden or occluded: freeze everything. */
+.card.is-suspended,
+.card.is-suspended *,
+.card.is-suspended *::before,
+.card.is-suspended *::after {
+  animation-play-state: paused !important;
+}
+
+/* Border (drawn on top, styles via class) */
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 6;
+}
+.card.bd-solid::before {
+  box-shadow: inset 0 0 0 var(--bw) var(--bc);
+}
+.card.bd-dashed::before {
+  border: var(--bw) dashed var(--bc);
+}
+.card.bd-gradient::before {
+  padding: var(--bw);
+  background: linear-gradient(140deg, var(--bc), transparent 35%, transparent 65%, rgba(var(--accent-rgb), 0.6));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.card.bd-glow::before {
+  box-shadow:
+    inset 0 0 0 var(--bw) rgba(var(--accent-rgb), 0.85),
+    inset 0 0 12px rgba(var(--accent-rgb), 0.35);
+}
+
+/* ------------------------------------------------------------ backgrounds */
+
+.bg,
+.fx-back,
+.fx-front {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bg {
+  z-index: 0;
+}
+.fx-back {
+  z-index: 1;
+}
+.fx-front {
+  z-index: 4;
+}
+.bg > * {
+  position: absolute;
+  inset: 0;
+}
+.bg-fill {
+  background: var(--bg-fill, transparent);
+}
+.bg-frost {
+  background:
+    linear-gradient(
+      160deg,
+      rgba(255, 255, 255, calc(0.14 * var(--glass))),
+      rgba(255, 255, 255, calc(0.03 * var(--glass))) 45%,
+      transparent 75%
+    ),
+    rgba(255, 255, 255, calc(0.05 * var(--glass)));
+}
+.bg-glass {
+  background: rgba(16, 16, 24, calc(0.42 + 0.46 * var(--glass)));
+}
+.bg-acrylic {
+  background: rgba(16, 16, 24, calc(0.08 + 0.35 * var(--glass)));
+}
+.bg-tint {
+  background: rgba(0, 0, 0, var(--tint));
+}
+.bg-media {
+  width: 100%;
+  height: 100%;
+  object-fit: var(--bg-fit, cover);
+  transition: opacity 0.6s ease;
+}
+.bg-baked {
+  /* Baked blur: tiny pre-blurred bitmap, upscaled smoothly. Slight overscan hides soft edges. */
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  object-fit: cover;
+}
+.bg-blurred {
+  inset: calc(var(--blur) * -1.5);
+  width: calc(100% + var(--blur) * 3);
+  height: calc(100% + var(--blur) * 3);
+  filter: blur(var(--blur)) saturate(1.35);
+}
+.bg-anim {
+  inset: -60%;
+  background:
+    radial-gradient(at 25% 30%, var(--ag-1), transparent 45%),
+    radial-gradient(at 75% 25%, var(--ag-2), transparent 45%),
+    radial-gradient(at 50% 75%, var(--ag-3), transparent 50%),
+    var(--ag-base);
+}
+.card:not([data-tier='0']) .bg-anim {
+  animation: bg-spin var(--ag-dur, 40s) linear infinite;
+  animation-play-state: paused;
+}
+.card.is-playing:not([data-tier='0']) .bg-anim {
+  animation-play-state: running;
+}
+@keyframes bg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.card.bgt-transparent .content {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.card.bgt-transparent {
+  box-shadow: none;
+}
+
+/* ---------------------------------------------------------------- content */
+
+.content {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--art) minmax(0, 1fr);
+  grid-template-areas:
+    'art meta'
+    'art controls'
+    'time time'
+    'lyrics lyrics';
+  column-gap: 0.9rem;
+  row-gap: 0.45rem;
+  padding: var(--pad);
+  align-items: center;
+}
+
+.art-wrap {
+  grid-area: art;
+  position: relative;
+  width: var(--art);
+  aspect-ratio: 1;
+  isolation: isolate;
+}
+.art-glow {
+  display: none;
+}
+.art-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: max(4px, calc(var(--radius) * 0.55));
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.art.is-loaded {
+  opacity: 1;
+}
+.art-fallback {
+  position: absolute;
+  inset: 26%;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.meta {
+  grid-area: meta;
+  min-width: 0;
+  align-self: end;
+  text-align: var(--align);
+}
+.title-clip {
+  overflow: hidden;
+}
+.title {
+  font-size: calc(1.02rem * var(--fs));
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.artist,
+.album {
+  font-size: calc(0.82rem * var(--fs));
+  font-weight: calc(var(--fw) - 150);
+  line-height: 1.35;
+  opacity: 0.72;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.album {
+  display: none;
+  font-size: calc(0.74rem * var(--fs));
+  opacity: 0.55;
+}
+.card.show-album .album {
+  display: block;
+}
+
+.controls {
+  grid-area: controls;
+  display: flex;
+  align-items: center;
+  justify-content: var(--justify);
+  gap: 0.2rem;
+  align-self: start;
+}
+.btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  opacity: 0.85;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    opacity 0.2s ease,
+    transform 0.15s ease;
+}
+.btn:hover {
+  background: rgba(255, 255, 255, 0.13);
+  opacity: 1;
+}
+.btn:active {
+  transform: scale(0.9);
+}
+.btn[disabled] {
+  opacity: 0.3;
+  pointer-events: none;
+}
+.btn svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.btn-play {
+  width: 2.35rem;
+  height: 2.35rem;
+}
+.btn-play svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+.card.is-playing .i-play,
+.card:not(.is-playing) .i-pause {
+  display: none;
+}
+
+.timeline {
+  grid-area: time;
+  min-width: 0;
+}
+.progress {
+  position: relative;
+  height: var(--pg-h);
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  cursor: pointer;
+}
+.progress::before {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+.progress-fill {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--text);
+  transform: translateX(-100%);
+}
+.times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.3rem;
+  font-size: calc(0.68rem * var(--fs));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
+.card.no-time .times,
+.card.no-progress .progress {
+  display: none;
+}
+.card.no-time.no-progress .timeline,
+.card.no-controls .controls {
+  display: none;
+}
+.card.no-art {
+  --art: 0rem;
+}
+.card.no-art .art-wrap {
+  display: none;
+}
+.card.no-art .content {
+  column-gap: 0;
+}
+
+/* ----------------------------------------------------------------- lyrics */
+
+.lyrics {
+  grid-area: lyrics;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--ly-font);
+  font-weight: var(--ly-weight);
+  font-size: calc(0.95rem * var(--ly-size) * var(--ly-scale));
+  line-height: 1.42;
+  height: calc(var(--ly-lines) * 1.42em + 0.1em);
+  text-align: var(--ly-align);
+  color: var(--ly-color);
+}
+.lyrics.is-hidden {
+  display: none;
+}
+.lyrics.mode-scroll.multi {
+  -webkit-mask: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+  mask: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+}
+.lyrics.single .ly-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lyrics.single .w {
+  white-space: pre;
+}
+.lyrics-inner {
+  position: relative;
+}
+.lyrics.lm-on .lyrics-inner {
+  transition: transform var(--lm-dur, 450ms) var(--ease);
+}
+.ly-line {
+  opacity: var(--ly-dim);
+  transform-origin: var(--ly-origin, left) center;
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s var(--ease);
+  overflow-wrap: anywhere;
+}
+.ly-line.is-active {
+  opacity: 1;
+}
+.ly-line.is-gap {
+  letter-spacing: 0.3em;
+}
+.lyrics.lm-scale .ly-line.is-active {
+  transform: scale(calc(1 + 0.05 * var(--lm-k, 1)));
+}
+.card[data-tier='2'] .lyrics.lm-blur.mode-scroll .ly-line:not(.is-active) {
+  filter: blur(0.8px);
+}
+.lyrics.mode-line .ly-line.is-next {
+  font-size: 0.82em;
+}
+.lyrics.mode-line .ly-line.is-exiting {
+  position: absolute;
+  inset: 0 0 auto 0;
+}
+.lyrics .w {
+  white-space: pre-wrap;
+}
+.lyrics.sync-word .ly-line.is-active .w {
+  opacity: var(--ly-dim);
+}
+.lyrics.karaoke .ly-line.is-active .w {
+  opacity: 1;
+}
+.kw {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+}
+.kw-base {
+  opacity: var(--ly-dim);
+}
+.kw-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform: translateX(-100%);
+}
+.kw-fill {
+  display: block;
+  color: var(--ly-hl);
+  white-space: pre;
+  transform: translateX(100%);
+}
+.lyrics .ly-note {
+  opacity: 0.6;
+  font-size: 0.85em;
+  font-weight: 500;
+}
+.lyrics.unsynced .ly-line {
+  opacity: 0.8;
+}
+
+/* Lyrics placement (card / tile / lyrics layouts) */
+.card.ly-above .content {
+  grid-template-areas:
+    'lyrics lyrics'
+    'art meta'
+    'art controls'
+    'time time';
+}
+.card.ly-side {
+  --width-extra: 12rem;
+  width: calc(var(--w) + var(--width-adjust, 0rem) + var(--width-extra));
+}
+.card.ly-side .content {
+  grid-template-columns: var(--art) minmax(0, 1fr) minmax(0, 1.25fr);
+  grid-template-areas:
+    'art meta lyrics'
+    'art controls lyrics'
+    'time time lyrics';
+}
+.card.ly-overlay .lyrics {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  padding: 0.6rem var(--pad);
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.6) 35%);
+  box-sizing: content-box;
+}
+
+/* ------------------------------------------------------------------ empty */
+
+.empty {
+  display: none;
+  grid-area: meta;
+  font-size: calc(0.9rem * var(--fs));
+  opacity: 0.7;
+}
+.card.is-empty .empty {
+  display: block;
+}
+.card.is-empty :is(.meta, .controls, .timeline, .lyrics) {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- layouts */
+
+.layout-compact {
+  --w: 19rem;
+  --art: 2.9rem;
+  --pad: 0.55rem;
+  --pg-h: 2px;
+}
+.layout-compact .content {
+  grid-template-columns: var(--art) minmax(0, 1fr) auto;
+  grid-template-areas:
+    'art meta controls'
+    'lyrics lyrics lyrics';
+  column-gap: 0.65rem;
+}
+.layout-compact .meta {
+  align-self: center;
+}
+.layout-compact .controls {
+  align-self: center;
+}
+.layout-compact:not(.is-hover) .controls .btn:not(.btn-play) {
+  display: none;
+}
+.layout-compact .timeline,
+.layout-bar .timeline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+}
+.layout-compact .progress,
+.layout-bar .progress {
+  border-radius: 0;
+}
+.layout-compact .times,
+.layout-bar .times,
+.layout-island:not(.is-expanded) .times {
+  display: none;
+}
+.layout-compact .lyrics,
+.layout-bar .lyrics {
+  --ly-lines: 1 !important;
+}
+
+.layout-island {
+  --w: 21rem;
+  --art: 2.3rem;
+  --pad: 0.45rem;
+  border-radius: max(var(--radius), 1.45rem);
+}
+.layout-island .content {
+  padding-right: 3.7rem;
+  grid-template-areas:
+    'art meta'
+    'controls controls'
+    'time time'
+    'lyrics lyrics';
+}
+.layout-island .art-frame {
+  border-radius: 50%;
+}
+.layout-island .meta {
+  align-self: center;
+}
+.layout-island .controls {
+  justify-content: center;
+}
+.layout-island.is-expanded .content {
+  padding: 0.7rem;
+}
+.layout-island:not(.is-expanded) :is(.controls, .timeline, .lyrics) {
+  display: none;
+}
+.layout-island.is-expanded :is(.controls, .timeline, .lyrics) {
+  animation: island-in calc(320ms / var(--spd)) var(--ease) both;
+}
+@keyframes island-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+.layout-bar {
+  --w: 40rem;
+  --art: 2.6rem;
+  --pad: 0.5rem;
+  --pg-h: 2px;
+}
+.layout-bar .content {
+  grid-template-columns: var(--art) minmax(7rem, 12rem) minmax(0, 1fr) auto;
+  grid-template-areas: 'art meta lyrics controls';
+  column-gap: 0.85rem;
+}
+.layout-bar .meta,
+.layout-bar .controls {
+  align-self: center;
+}
+.layout-bar .lyrics {
+  align-self: center;
+}
+
+.layout-lyrics {
+  --w: 25rem;
+  --art: 2.7rem;
+  --ly-scale: 1.3;
+}
+.layout-lyrics .content {
+  grid-template-columns: var(--art) minmax(0, 1fr) auto;
+  grid-template-areas:
+    'art meta controls'
+    'lyrics lyrics lyrics'
+    'time time time';
+  row-gap: 0.6rem;
+}
+.layout-lyrics .meta,
+.layout-lyrics .controls {
+  align-self: center;
+}
+.layout-lyrics:not(.is-hover) .controls {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.layout-lyrics.is-hover .controls {
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+
+.layout-tile {
+  --w: 15rem;
+  --pad: 0.8rem;
+}
+.layout-tile .content {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'art'
+    'meta'
+    'controls'
+    'time'
+    'lyrics';
+}
+.layout-tile .art-wrap {
+  width: 100%;
+}
+.layout-tile.no-art .art-wrap {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ misc */
+
+.stats {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 10;
+  margin: 0;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #9f9;
+  font: 10px/1.35 ui-monospace, monospace;
+  pointer-events: none;
+}
