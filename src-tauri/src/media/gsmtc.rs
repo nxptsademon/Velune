@@ -163,10 +163,25 @@ fn run<R: Runtime>(app: AppHandle<R>, rx: Receiver<Msg>, tx: Sender<Msg>) {
         }
 
         // Block until something happens, then swallow the burst that usually follows.
-        match rx.recv() {
-            Ok(msg) => handle(msg, &mut dirty, attached.as_ref()),
-            Err(_) => return,
-        }
+        // While playing, wake periodically to re-read the position so drift
+        // against the player's real clock is corrected; block while paused.
+        let first = if state.playing {
+            match rx.recv_timeout(super::RESYNC_INTERVAL) {
+                Ok(msg) => Some(msg),
+                Err(RecvTimeoutError::Timeout) => {
+                    dirty.timeline = true;
+                    None
+                }
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
+        } else {
+            match rx.recv() {
+                Ok(msg) => Some(msg),
+                Err(_) => return,
+            }
+        };
+        let Some(first) = first else { continue };
+        handle(first, &mut dirty, attached.as_ref());
         loop {
             match rx.recv_timeout(COALESCE) {
                 Ok(msg) => handle(msg, &mut dirty, attached.as_ref()),

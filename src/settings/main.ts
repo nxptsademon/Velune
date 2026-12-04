@@ -254,7 +254,7 @@ async function main() {
             ], { when: on }),
             color(ctx, 'lyrics.highlight', 'Custom highlight', { when: (s) => on(s) && s.lyrics.highlight !== 'accent' }),
           ]),
-          group('Timing', [range(ctx, 'lyrics.offsetMs', 'Offset', { min: -5000, max: 5000, step: 50, format: (v) => `${v > 0 ? '+' : ''}${v} ms`, when: on, hint: 'Positive shows lyrics earlier' })]),
+          group('Timing', [range(ctx, 'lyrics.offsetMs', 'Offset', { min: -5000, max: 5000, step: 50, format: (v) => `${v > 0 ? '+' : ''}${v} ms`, when: on, hint: 'Fine-tune if lyrics feel early or late. Positive shows them earlier; small steps (±100 ms) usually suffice.' })]),
         ];
       },
     },

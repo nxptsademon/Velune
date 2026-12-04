@@ -28,6 +28,8 @@ export interface LyricsResult {
   plain: string | null;
   instrumental: boolean;
   source: string;
+  /** Timestamps were generated or retimed, not published with the lyrics. */
+  estimated?: boolean;
 }
 
 export interface AppInfo {
@@ -68,7 +70,8 @@ export interface Bridge {
   mediaState(): Promise<NowPlaying>;
   onMedia(cb: (np: NowPlaying) => void): Promise<Unlisten>;
   control(cmd: MediaCommand): Promise<void>;
-  lyrics(q: { title: string; artist: string; album: string; durationMs: number; allowOnline: boolean }): Promise<LyricsResult | null>;
+  /** Resolves to null when no source has lyrics; rejects when no source could be reached. */
+  lyrics(q: { title: string; artist: string; album: string; durationMs: number; allowOnline: boolean; refresh?: boolean }): Promise<LyricsResult | null>;
   artUrl(id: string): string;
   fileUrl(path: string): string;
   appInfo(): Promise<AppInfo>;

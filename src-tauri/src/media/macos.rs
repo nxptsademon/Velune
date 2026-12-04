@@ -160,10 +160,26 @@ fn run<R: Runtime>(app: AppHandle<R>, rx: Receiver<Msg>) {
             }
         }
 
-        match rx.recv() {
-            Ok(m) => handle(m, &mut dirty, &states),
-            Err(_) => return,
-        }
+        // While a player is playing, re-read its position now and then
+        // (each read starts a small osascript process, so less often than on
+        // other platforms). Paused: just wait for notifications.
+        let playing = PLAYERS.iter().find(|p| states[p.index()].playing()).copied();
+        let first = match playing {
+            Some(p) => match rx.recv_timeout(super::RESYNC_INTERVAL * 4) {
+                Ok(m) => Some(m),
+                Err(RecvTimeoutError::Timeout) => {
+                    dirty[p.index()] = true;
+                    None
+                }
+                Err(RecvTimeoutError::Disconnected) => return,
+            },
+            None => match rx.recv() {
+                Ok(m) => Some(m),
+                Err(_) => return,
+            },
+        };
+        let Some(first) = first else { continue };
+        handle(first, &mut dirty, &states);
         loop {
             match rx.recv_timeout(COALESCE) {
                 Ok(m) => handle(m, &mut dirty, &states),

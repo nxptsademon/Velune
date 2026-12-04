@@ -89,7 +89,7 @@ impl NowPlaying {
             && self.can_seek == other.can_seek
             && self.can_next == other.can_next
             && self.can_prev == other.can_prev
-            && (self.position_now(other.position_at) - other.position_ms as f64).abs() < 350.0
+            && (self.position_now(other.position_at) - other.position_ms as f64).abs() < DRIFT_TOLERANCE_MS
     }
 }
 
@@ -106,6 +106,15 @@ pub enum Command {
 }
 
 pub type CommandSink = Box<dyn Fn(Command) + Send + Sync>;
+
+/// A position report closer than this to the frontend's own extrapolation is
+/// not worth waking the webview for.
+const DRIFT_TOLERANCE_MS: f64 = 150.0;
+
+/// While music plays, backends re-read the player's position this often and
+/// publish it only if it drifted by more than `DRIFT_TOLERANCE_MS`. Nothing
+/// runs while paused.
+pub const RESYNC_INTERVAL: std::time::Duration = std::time::Duration::from_secs(4);
 
 pub struct MediaState {
     current: Mutex<NowPlaying>,

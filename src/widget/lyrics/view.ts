@@ -22,6 +22,11 @@ export interface LyricsHooks {
 export type LyricsStatus = 'off' | 'loading' | 'none' | 'instrumental' | 'ready';
 
 const GAP_TEXT = '♪';
+/** Lines switch this much before their timestamp, so the transition is
+ * already underway when the singer starts the line. */
+const LEAD_MS = 100;
+/** Only show "Looking for lyrics…" when a lookup is actually slow. */
+const LOADING_NOTE_DELAY = 1200;
 
 export class LyricsView {
   private parsed: ParsedLyrics | null = null;
@@ -33,6 +38,7 @@ export class LyricsView {
   private lineEls: HTMLElement[] = [];
   private activeEl: HTMLElement | null = null;
   private linesShown = 0;
+  private loadingTimer = 0;
   /** Quality tier: in Eco the karaoke sweep becomes an instant per-word highlight. */
   private tier = 1;
   visible = true;
@@ -79,9 +85,18 @@ export class LyricsView {
     return this.parsed?.lines.length ?? 0;
   }
 
-  setLyrics(parsed: ParsedLyrics | null, status: LyricsStatus) {
+  setLyrics(parsed: ParsedLyrics | null, status: LyricsStatus, estimated = false) {
     this.parsed = parsed && parsed.lines.length > 0 ? parsed : null;
     this.status = this.parsed ? status : status === 'ready' ? 'none' : status;
+    this.host.closest('.card')?.classList.toggle('ly-estimated', estimated && !!this.parsed);
+    clearTimeout(this.loadingTimer);
+    if (this.status === 'loading') {
+      this.loadingTimer = window.setTimeout(() => {
+        if (this.status !== 'loading') return;
+        this.host.classList.remove('is-hidden');
+        this.inner.replaceChildren(this.note('Looking for lyrics…'));
+      }, LOADING_NOTE_DELAY);
+    }
     this.rebuild();
   }
 
@@ -105,15 +120,14 @@ export class LyricsView {
     // While the next track's lyrics load, keep the area if it was showing so
     // the widget doesn't shrink and grow again between songs.
     const wasHidden = this.host.classList.contains('is-hidden');
-    const hidden = this.status === 'off' || this.status === 'none' || (this.status === 'loading' && wasHidden);
+    const hidden = this.status === 'off' || (this.status === 'loading' && wasHidden);
     this.host.classList.toggle('is-hidden', hidden);
-    this.host.closest('.card')?.classList.toggle('ly-missing', hidden);
-    if (this.status === 'instrumental') {
-      const note = document.createElement('div');
-      note.className = 'ly-line ly-note is-active';
-      note.textContent = `${GAP_TEXT}  Instrumental`;
-      this.inner.append(note);
-    }
+    // No lyrics to show: layouts may bring the hidden track name back.
+    this.host.closest('.card')?.classList.toggle('ly-missing', hidden || this.status === 'none');
+    // A one-line message doesn't need room for several lyric lines.
+    this.host.classList.toggle('is-note', this.status === 'none' || this.status === 'instrumental');
+    if (this.status === 'instrumental') this.inner.append(this.note(`${GAP_TEXT}  Instrumental`));
+    if (this.status === 'none') this.inner.append(this.note('Lyrics unavailable', 'ly-unavailable'));
     if (!this.parsed) return;
 
     if (mode === 'scroll') {
@@ -126,6 +140,13 @@ export class LyricsView {
       this.inner.append(frag);
     }
     this.sync();
+  }
+
+  private note(text: string, extra = ''): HTMLElement {
+    const e = document.createElement('div');
+    e.className = `ly-line ly-note is-active ${extra}`.trim();
+    e.textContent = text;
+    return e;
   }
 
   private makeLine(l: LyricLine): HTMLElement {
@@ -141,7 +162,7 @@ export class LyricsView {
     const parsed = this.parsed;
     if (!parsed || !this.s) return;
     const np = this.clock.np;
-    const pos = this.clock.position() + this.s.offsetMs;
+    const pos = this.clock.position() + this.s.offsetMs + LEAD_MS;
 
     if (!parsed.synced) {
       this.syncUnsynced(pos);

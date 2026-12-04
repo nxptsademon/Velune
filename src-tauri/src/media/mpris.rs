@@ -173,6 +173,13 @@ async fn run<R: Runtime>(
                 }
                 None => return Ok(()),
             },
+            // Drift correction: re-read the playing player's position.
+            _ = tokio::time::sleep(super::RESYNC_INTERVAL), if deadline.is_none() && active(&players).map(|p| p.status == "Playing").unwrap_or(false) => {
+                if let Some(unique) = players.iter().find(|(_, p)| p.status == "Playing").map(|(u, _)| u.clone()) {
+                    dirty.insert(unique);
+                    deadline = Some(Instant::now());
+                }
+            },
             _ = async { sleep_until(deadline.unwrap()).await }, if deadline.is_some() => {
                 deadline = None;
                 for unique in dirty.drain() {

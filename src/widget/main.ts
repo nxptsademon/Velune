@@ -153,20 +153,47 @@ async function main() {
     renderArt(np);
   }
 
-  async function loadLyrics(np: NowPlaying, token: number) {
+  // Missing lyrics are re-checked in the background while the same song is
+  // on: sooner after a network failure, more patiently after "not found".
+  const RETRY_NOT_FOUND = [60_000, 5 * 60_000, 15 * 60_000, 30 * 60_000];
+  const RETRY_OFFLINE = [15_000, 60_000, 3 * 60_000, 10 * 60_000, 30 * 60_000];
+  let lyricsRetry = 0;
+
+  async function loadLyrics(np: NowPlaying, token: number, attempt = 0) {
+    clearTimeout(lyricsRetry);
     if (!settings.lyrics.enabled || !np.active || !np.title) {
       lyrics.setLyrics(null, 'off');
       return;
     }
-    lyrics.setLyrics(null, 'loading');
-    const res = await api
-      .lyrics({ title: np.title, artist: np.artist, album: np.album, durationMs: np.durationMs, allowOnline: settings.lyrics.online })
-      .catch(() => null);
+    if (attempt === 0) lyrics.setLyrics(null, 'loading');
+    let res = null;
+    let offline = false;
+    try {
+      res = await api.lyrics({
+        title: np.title,
+        artist: np.artist,
+        album: np.album,
+        durationMs: np.durationMs,
+        allowOnline: settings.lyrics.online,
+        refresh: attempt > 0,
+      });
+    } catch {
+      offline = true;
+    }
     if (token !== trackToken) return; // the track changed meanwhile
-    if (!res) lyrics.setLyrics(null, 'none');
-    else if (res.synced) lyrics.setLyrics(parseLrc(res.synced, np.durationMs), 'ready');
-    else if (res.plain) lyrics.setLyrics(parsePlain(res.plain), 'ready');
-    else lyrics.setLyrics(null, res.instrumental ? 'instrumental' : 'none');
+    if (res?.synced) {
+      lyrics.setLyrics(parseLrc(res.synced, np.durationMs), 'ready', !!res.estimated);
+    } else if (res?.plain) {
+      lyrics.setLyrics(parsePlain(res.plain), 'ready');
+    } else if (res?.instrumental) {
+      lyrics.setLyrics(null, 'instrumental');
+    } else {
+      if (attempt === 0) lyrics.setLyrics(null, 'none');
+      const delays = offline ? RETRY_OFFLINE : RETRY_NOT_FOUND;
+      if (settings.lyrics.online && attempt < delays.length) {
+        lyricsRetry = window.setTimeout(() => void loadLyrics(clock.np, token, attempt + 1), delays[attempt]);
+      }
+    }
   }
 
   async function handleMedia(np: NowPlaying) {

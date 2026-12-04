@@ -755,10 +755,39 @@ html {
   display: none;
 }
 .layout-lyrics-only.ly-missing .content {
-  grid-template-areas: 'meta';
+  grid-template-areas:
+    'meta'
+    'lyrics';
 }
 .layout-lyrics-only .empty {
   grid-area: auto;
+}
+
+/* Lyrics states */
+.lyrics.is-note {
+  height: 1.5em;
+  -webkit-mask: none;
+  mask: none;
+}
+.lyrics .ly-unavailable {
+  font-size: 0.8em;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  opacity: 0.5;
+}
+.ly-badge {
+  display: none;
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  z-index: 5;
+  font-size: 0.6rem;
+  font-weight: 500;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.card.ly-estimated:not(.is-empty) .ly-badge {
+  display: block;
 }
 
 /* ------------------------------------------------------------------ misc */

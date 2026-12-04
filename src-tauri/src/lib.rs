@@ -31,7 +31,7 @@ pub fn run() {
         }))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, shortcut, event| shortcuts::handle(app, shortcut, event))
+                .with_handler(shortcuts::handle)
                 .build(),
         )
         .plugin(tauri_plugin_updater::Builder::new().build())

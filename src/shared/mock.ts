@@ -234,9 +234,16 @@ export function createMockBridge(): Bridge {
     },
     async lyrics(q): Promise<LyricsResult | null> {
       await new Promise((r) => setTimeout(r, 120));
+      // Test hook: localStorage['velune.mock.noLyrics'] = '1' simulates songs without lyrics.
+      try {
+        if (localStorage.getItem('velune.mock.noLyrics') === '1') return null;
+      } catch {
+        /* ignore */
+      }
       const t = TRACKS.find((x) => x.title === q.title);
       if (!t) return null;
       if (!t.lrc) return { synced: null, plain: null, instrumental: true, source: 'mock' };
+      if (q.title.startsWith('A Very Long')) return { synced: t.lrc, plain: null, instrumental: false, source: 'mock', estimated: true };
       return { synced: t.lrc, plain: null, instrumental: false, source: 'mock' };
     },
     artUrl: (id) => artDataUrl(TRACKS[Number(id)] ?? TRACKS[0]),
