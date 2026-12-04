@@ -13,7 +13,8 @@ footprint alone exceeds the memory budget.
 
 | Platform | File |
 | --- | --- |
-| **Windows** 10/11 (64-bit) | [Velune_0.1.0_x64-setup.exe](downloads/Velune_0.1.0_x64-setup.exe) |
+| **Windows** 10/11 (64-bit), latest | [Velune_0.2.0_x64-setup.exe](downloads/Velune_0.2.0_x64-setup.exe) |
+| Windows, previous version | [Velune_0.1.0_x64-setup.exe](downloads/Velune_0.1.0_x64-setup.exe) |
 | **macOS** 11+ (Apple Silicon and Intel) | [Velune_0.1.0_universal.dmg](downloads/Velune_0.1.0_universal.dmg) |
 
 Click a file, then **Download raw file** (the download icon at the top right).
