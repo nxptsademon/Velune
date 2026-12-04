@@ -30,7 +30,9 @@ use crate::media::now_ms;
 const NEGATIVE_CACHE_MS: u64 = 6 * 3600 * 1000;
 const MAX_CACHE_FILES: usize = 4000;
 /// Bump when lookup logic changes so old "not found" entries are retried.
-const CACHE_VERSION: u32 = 2;
+const CACHE_VERSION: u32 = 3;
+/// Shorter media (reels, clips, ads, notification sounds) never gets lyrics.
+const MIN_SONG_MS: u64 = 45_000;
 const LRCLIB: &str = "https://lrclib.net/api";
 const NETEASE: &str = "https://music.163.com/api";
 
@@ -117,7 +119,7 @@ fn lookup<R: Runtime>(app: &AppHandle<R>, q: &LyricsQuery) -> Result<Option<Lyri
         }
     }
 
-    if !q.allow_online {
+    if !q.allow_online || !looks_like_music(q) {
         return Ok(None);
     }
     let result = search_online(q)?;
@@ -168,11 +170,15 @@ fn search_online(q: &LyricsQuery) -> Result<Option<Lyrics>, String> {
         let want = q.duration_ms as f64 / 1000.0;
         let mut best_same: Option<(f64, String)> = None;
         for h in &hits {
-            if !similar_title(h.get("trackName").and_then(Value::as_str).unwrap_or(""), &q.title) {
+            if !similar_title(h.get("trackName").and_then(Value::as_str).unwrap_or(""), &q.title)
+                || !similar_artist(h.get("artistName").and_then(Value::as_str).unwrap_or(""), &q.artist)
+            {
                 continue;
             }
             let d = h.get("duration").and_then(Value::as_f64).unwrap_or(0.0);
             let diff = if want > 0.0 && d > 0.0 { (d - want).abs() } else { 0.0 };
+            // A very different length means a different recording (or song).
+            let same_length = want <= 0.0 || d <= 0.0 || (d / want - 1.0).abs() <= 0.15;
             if let Some(s) = text_field(h, "syncedLyrics") {
                 if diff <= 3.0 {
                     if best_same.as_ref().map(|(bd, _)| diff < *bd).unwrap_or(true) {
@@ -181,7 +187,7 @@ fn search_online(q: &LyricsQuery) -> Result<Option<Lyrics>, String> {
                 } else if d > 0.0 {
                     alternates.push((s, d));
                 }
-            } else if plain.is_none() {
+            } else if plain.is_none() && same_length {
                 if let Some(p) = text_field(h, "plainLyrics") {
                     plain = Some((p, "lrclib".into()));
                 }
@@ -226,12 +232,19 @@ fn search_online(q: &LyricsQuery) -> Result<Option<Lyrics>, String> {
     }
 }
 
+/// Browser videos, reels and ads usually report a page title and no artist,
+/// and searching for those finds unrelated songs that share the title.
+pub fn looks_like_music(q: &LyricsQuery) -> bool {
+    !q.artist.trim().is_empty() && (q.duration_ms == 0 || q.duration_ms >= MIN_SONG_MS)
+}
+
 fn found(synced: String, source: &str, estimated: bool) -> Lyrics {
     Lyrics { synced: Some(synced), plain: None, instrumental: false, source: source.into(), estimated }
 }
 
 fn cache_key(q: &LyricsQuery) -> String {
     let mut h = DefaultHasher::new();
+    CACHE_VERSION.hash(&mut h); // new matching rules: don't reuse old results
     q.title.to_lowercase().hash(&mut h);
     q.artist.to_lowercase().hash(&mut h);
     q.album.to_lowercase().hash(&mut h);
@@ -423,6 +436,20 @@ fn normalize(s: &str) -> String {
     t.chars().filter(|c| c.is_alphanumeric() || c.is_whitespace()).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+fn artist_names(s: &str) -> Vec<String> {
+    s.split([',', '&', ';', '/'])
+        .flat_map(|p| p.split(" feat").flat_map(|x| x.split(" ft.")).flat_map(|x| x.split(" x ")))
+        .map(normalize)
+        .filter(|a| !a.is_empty())
+        .collect()
+}
+
+/// At least one artist in common ("A, B" matches "A feat. C").
+fn similar_artist(candidate: &str, wanted: &str) -> bool {
+    let (a, b) = (artist_names(candidate), artist_names(wanted));
+    a.iter().any(|x| b.iter().any(|y| x == y || x.contains(y.as_str()) || y.contains(x.as_str())))
+}
+
 fn similar_title(candidate: &str, wanted: &str) -> bool {
     let (a, b) = (normalize(candidate), normalize(wanted));
     !a.is_empty() && !b.is_empty() && (a == b || a.starts_with(&b) || b.starts_with(&a))
@@ -536,6 +563,12 @@ pub fn estimate_timestamps(plain: &str, duration_ms: u64) -> String {
     let intro = (duration * 0.07).clamp(3_000.0, 16_000.0);
     let outro = (duration * 0.08).clamp(3_000.0, 18_000.0);
     let span = (duration - intro - outro).max(duration * 0.5);
+    // Nobody sings faster than ~6 syllables a second for a whole song; if the
+    // text can't fit, these lyrics belong to a longer recording.
+    let total_syllables: f64 = items.iter().filter(|i| i.0.is_some()).map(|i| i.1 - 2.5).sum();
+    if total_syllables / (span / 1000.0) > 6.0 {
+        return String::new();
+    }
     let total: f64 = items.iter().map(|i| i.1).sum();
     let mut t = intro;
     let mut out = String::new();
@@ -600,6 +633,29 @@ mod tests {
     }
 
     #[test]
+    fn skips_non_music_media() {
+        assert!(!looks_like_music(&q("Instagram", "", 21_000)));
+        assert!(!looks_like_music(&q("Some clip", "Creator", 21_000)));
+        assert!(looks_like_music(&q("Song", "Band", 200_000)));
+        assert!(looks_like_music(&q("Song", "Band", 0)));
+    }
+
+    #[test]
+    fn artists_must_overlap() {
+        assert!(similar_artist("Justin Bieber, Daniel Caesar", "Justin Bieber"));
+        assert!(similar_artist("A feat. B", "B"));
+        assert!(!similar_artist("Somebody Else", "Justin Bieber"));
+        assert!(!similar_artist("Anyone", ""));
+    }
+
+    #[test]
+    fn refuses_to_cram_a_song_into_a_clip() {
+        let verse = "so viel cash ich bedecke den bordstein und fahren dessen cousins\n".repeat(40);
+        assert!(estimate_timestamps(&verse, 21_000).is_empty());
+        assert!(!estimate_timestamps(&verse, 200_000).is_empty());
+    }
+
+    #[test]
     fn titles_match_across_versions() {
         assert!(similar_title("Blinding Lights - Radio Edit", "Blinding Lights"));
         assert!(similar_title("Song (feat. Someone)", "song"));
@@ -654,6 +710,8 @@ mod tests {
             ("晴天", "周杰伦", 269_000),
             ("Bohemian Rhapsody - Remastered 2011", "Queen", 354_000),
             ("Zzzz Nonexistent Song Qwerty", "Nobody At All", 180_000),
+            ("Instagram", "", 21_000),
+            ("Instagram", "Some Creator", 21_000),
         ] {
             let r = search_online(&LyricsQuery { allow_online: true, ..q(title, artist, ms) });
             match r {

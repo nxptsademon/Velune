@@ -1,6 +1,6 @@
 [package]
 name = "velune"
-version = "0.2.0"
+version = "0.2.1"
 description = "A lightweight now-playing and lyrics desktop widget"
 edition = "2021"
 rust-version = "1.92"

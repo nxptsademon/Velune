@@ -159,9 +159,13 @@ async function main() {
   const RETRY_OFFLINE = [15_000, 60_000, 3 * 60_000, 10 * 60_000, 30 * 60_000];
   let lyricsRetry = 0;
 
+  /** Browser videos, reels and ads report a page title and no artist; keep
+   * the lyrics area out of the way for those (mirrors the backend rule). */
+  const looksLikeMusic = (np: NowPlaying) => np.artist.trim() !== '' && (np.durationMs === 0 || np.durationMs >= 45_000);
+
   async function loadLyrics(np: NowPlaying, token: number, attempt = 0) {
     clearTimeout(lyricsRetry);
-    if (!settings.lyrics.enabled || !np.active || !np.title) {
+    if (!settings.lyrics.enabled || !np.active || !np.title || !looksLikeMusic(np)) {
       lyrics.setLyrics(null, 'off');
       return;
     }
